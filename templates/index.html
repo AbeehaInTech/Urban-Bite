@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Urban Bite | Food & Drinks</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+  <header id="navbar">
+    <div class="nav-top">
+      <a href="/" class="logo-link">
+        <img src="{{ url_for('static', filename='images/logo.jpg') }}" alt="Urban Bite Logo" class="site-logo">
+      </a>
+
+      <form method="GET" action="/" class="search-form">
+        <input type="hidden" name="cat" value="{{ selected_cat }}">
+        <input type="hidden" name="sort" value="{{ sort_by }}">
+        <input type="text" name="q" placeholder="Search 50 items..." value="{{ search_query }}">
+        <button type="submit">Search</button>
+      </form>
+
+      <div class="cart-badge">
+        Cart: <strong>{{ total_items }}</strong> items | Bill: <strong>Rs. {{ total_bill }}</strong>
+        {% if total_items > 0 %}
+        <form method="POST" action="/?cat={{ selected_cat | urlencode }}&q={{ search_query | urlencode }}&sort={{ sort_by }}" style="display:inline;">
+          <input type="hidden" name="action" value="clear">
+          <button type="submit" class="clear-btn">Clear</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+
+    <nav class="nav-links">
+      {% for category in ["All", "Burgers", "BBQ & Desi", "Pizza & Pasta", "Desserts", "Drinks"] %}
+        <a href="/?cat={{ category | urlencode }}&q={{ search_query | urlencode }}&sort={{ sort_by }}"
+           class="{% if selected_cat == category %}active{% endif %}">
+          {{ category }}
+        </a>
+      {% endfor %}
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="hero-banner">
+      <div class="hero-text">
+        <span class="hero-tag">FRESHLY PREPARED • SERVED HOT</span>
+        <h2>Sizzling Flavors, Crafted for Every Craving</h2>
+        <p>Explore 50 signature burgers, charcoal BBQ, cheesy pizzas, rich desserts, and chilled shakes.</p>
+      </div>
+      <div class="promo-pill">
+        {% if total_bill >= 1500 %}
+          🎉 <strong>FREE DELIVERY UNLOCKED!</strong>
+        {% elif total_bill > 0 %}
+          🚚 Add <strong>Rs. {{ 1500 - total_bill }}</strong> more for <strong>FREE Delivery</strong>
+        {% else %}
+          🚚 <strong>FREE Delivery</strong> on orders over <strong>Rs. 1,500</strong>
+        {% endif %}
+      </div>
+    </section>
+
+    <div class="toolbar-row">
+      <p class="result-count">Showing <strong>{{ items|length }}</strong> items in <strong>{{ selected_cat }}</strong></p>
+
+      <form method="GET" action="/" class="sort-form">
+        <input type="hidden" name="cat" value="{{ selected_cat }}">
+        <input type="hidden" name="q" value="{{ search_query }}">
+        <label for="sort-select">Sort by:</label>
+        <select id="sort-select" name="sort" onchange="this.form.submit()">
+          <option value="default" {% if sort_by == 'default' %}selected{% endif %}>Featured (Default)</option>
+          <option value="low" {% if sort_by == 'low' %}selected{% endif %}>Price: Low to High</option>
+          <option value="high" {% if sort_by == 'high' %}selected{% endif %}>Price: High to Low</option>
+        </select>
+      </form>
+    </div>
+
+    <div class="menu-grid">
+      {% for item in items %}
+      {% set qty = cart_quantities.get(item.id, 0) %}
+      <div class="card">
+        <div class="card-img-wrapper">
+          {% if item.ribbon %}
+            <span class="ribbon-badge">{{ item.ribbon }}</span>
+          {% endif %}
+          <img src="{{ item.img }}" alt="{{ item.name }}" loading="lazy">
+        </div>
+
+        <div class="card-body">
+          <span class="badge">{{ item.cat }}</span>
+          <h3>{{ item.id }}. {{ item.name }}</h3>
+          <p>{{ item.desc }}</p>
+        </div>
+
+        <div class="card-footer">
+          <span class="price">Rs. {{ item.price }}</span>
+
+          {% if qty > 0 %}
+            <div class="qty-controls">
+              <form method="POST" action="/?cat={{ selected_cat | urlencode }}&q={{ search_query | urlencode }}&sort={{ sort_by }}">
+                <input type="hidden" name="action" value="decrease">
+                <input type="hidden" name="item_id" value="{{ item.id }}">
+                <button type="submit" class="qty-btn">−</button>
+              </form>
+              <span class="qty-value">{{ qty }}</span>
+              <form method="POST" action="/?cat={{ selected_cat | urlencode }}&q={{ search_query | urlencode }}&sort={{ sort_by }}">
+                <input type="hidden" name="action" value="add">
+                <input type="hidden" name="item_id" value="{{ item.id }}">
+                <button type="submit" class="qty-btn">+</button>
+              </form>
+            </div>
+          {% else %}
+            <form method="POST" action="/?cat={{ selected_cat | urlencode }}&q={{ search_query | urlencode }}&sort={{ sort_by }}">
+              <input type="hidden" name="action" value="add">
+              <input type="hidden" name="item_id" value="{{ item.id }}">
+              <button type="submit" class="order-btn">+ Add to Cart</button>
+            </form>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </main>
+
+  <footer>
+    <p>© 2026 Urban Bite | Built with Python Flask, HTML & CSS</p>
+  </footer>
+  <!-- Floating Back to Top Button -->
+  <a href="#navbar" class="back-to-top">↑ Top</a>
+</body>
+</html>
